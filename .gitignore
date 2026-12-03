@@ -1,0 +1,7 @@
+node_modules
+dist
+dist-demo
+shots
+*.log
+CLAUDE.md
+README.md
