@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AlarmClock, BookOpen, ChevronLeft, ChevronRight, Coffee, Flame, Pencil, Play, Plus, RotateCcw, Timer as TimerIcon } from 'lucide-react';
-import { useStore, useUI } from '../store';
+import { useStore, useUI, IS_READONLY } from '../store';
 import { useLang, useT } from '../i18n';
 import type { TimerMode } from '../types';
 import { addDays, fmt, hm, minutesByDate, num, streak, todayIso, weekStart } from '../utils';
@@ -233,12 +233,12 @@ export default function Focus() {
         <CardHead title={t('focus.sessionLog')}>
           <div className="flex items-center flex-wrap gap-2.5">
             <div className="w-[160px]"><CourseSelect sm value={logCourse} onChange={setLogCourse} none={t('work.allCourses')} /></div>
-            <Button size="sm" variant="primary" onClick={() => open({ kind: 'focus' })}><Plus size={14} />{t('addSession')}</Button>
+            {!IS_READONLY && <Button size="sm" variant="primary" onClick={() => open({ kind: 'focus' })}><Plus size={14} />{t('addSession')}</Button>}
           </div>
         </CardHead>
 
         {focus.length === 0 ? (
-          <Empty icon={<TimerIcon size={28} />} title={t('focus.emptyTitle')} text={t('focus.emptyText')} action={<Button variant="primary" onClick={() => open({ kind: 'focus' })}><Plus size={16} />{t('addSession')}</Button>} />
+          <Empty icon={<TimerIcon size={28} />} title={t('focus.emptyTitle')} text={t('focus.emptyText')} action={!IS_READONLY && <Button variant="primary" onClick={() => open({ kind: 'focus' })}><Plus size={16} />{t('addSession')}</Button>} />
         ) : (
           <>
             <div className="overflow-x-auto">
@@ -250,7 +250,7 @@ export default function Focus() {
                     <th className="px-2.5 py-2">{t('focus.colNote')}</th>
                     <th className="px-2.5 py-2 text-center">{t('focus.colMinutes')}</th>
                     <th className="px-2.5 py-2">{t('focus.colRating')}</th>
-                    <th className="w-8 px-2.5 py-2" />
+                    {!IS_READONLY && <th className="w-8 px-2.5 py-2" />}
                   </tr>
                 </thead>
                 <tbody>
@@ -261,7 +261,7 @@ export default function Focus() {
                       <td className="max-w-[220px] truncate px-2.5 py-2.5 text-muted">{f.note || '—'}</td>
                       <td className="px-2.5 py-2.5 text-center font-medium">{hm(f.minutes)}</td>
                       <td className="px-2.5 py-2.5"><Stars value={f.rating} /></td>
-                      <td className="px-2.5 py-2.5 text-muted"><Pencil size={14} /></td>
+                      {!IS_READONLY && <td className="px-2.5 py-2.5 text-muted"><Pencil size={14} /></td>}
                     </tr>
                   ))}
                 </tbody>

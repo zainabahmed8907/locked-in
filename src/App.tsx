@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { BookOpen, CalendarDays, CheckSquare, ChevronDown, ClipboardList, Clock, GraduationCap, LayoutDashboard, Lock, Menu, Moon, Plus, Search, Settings as Cog, Sun, Target, Timer as TimerIcon } from 'lucide-react';
-import { useStore, useUI, PAGES, IS_DEMO, type ModalKind, type Page } from './store';
+import { BookOpen, CalendarDays, CheckSquare, ChevronDown, ClipboardList, Clock, GraduationCap, LayoutDashboard, Lock, Menu, Moon, Plus, Search, Settings as Cog, Sun, Target, Timer as TimerIcon, X } from 'lucide-react';
+import { useStore, useUI, PAGES, IS_DEMO, IS_READONLY, type ModalKind, type Page } from './store';
+import { DEMO_BUY_URL } from './demo';
 import { useT } from './i18n';
 import { THEMES } from './defaults';
 import { cx, Button, Card, Drawer, Kbd } from './components/ui';
@@ -40,6 +41,21 @@ function TimerWatcher() {
   return null;
 }
 
+/** Slim, dismissible-per-session strip shown on every page of the read-only demo-web build only. */
+function DemoBanner() {
+  const t = useT();
+  const [hidden, setHidden] = useState(false);
+  if (hidden) return null;
+  return (
+    <div className="no-print flex items-center justify-center gap-2.5 bg-accent-soft px-3 py-2 text-center text-[12px] font-medium text-ink">
+      <span className="min-w-0 truncate">
+        {t('demo.banner')} <a href={DEMO_BUY_URL} target="_blank" rel="noreferrer" className="font-semibold text-accent underline underline-offset-2">{t('demo.bannerCta')}</a>
+      </span>
+      <button onClick={() => setHidden(true)} aria-label={t('demo.dismiss')} className="shrink-0 text-muted hover:text-ink"><X size={14} /></button>
+    </div>
+  );
+}
+
 const navBase = 'relative flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left font-medium transition';
 const navOff = 'text-muted hover:bg-accent-soft hover:text-ink';
 const navOn = 'bg-gradient-to-br from-accent to-accent-2 text-white shadow-[0_8px_18px_-8px_var(--accent)]';
@@ -76,6 +92,8 @@ export default function App() {
   const mobileMain = PAGES.slice(0, 4); const moreActive = more || !mobileMain.includes(page); const closeMore = () => setMore(false);
 
   return (
+    <>
+    {IS_READONLY && <DemoBanner />}
     <div className="grid min-h-screen desk:grid-cols-[248px_1fr] print:!grid-cols-1">
       {/* Sidebar (desktop) */}
       <aside className="no-print sticky top-0 hidden h-screen flex-col gap-1.5 overflow-y-auto border-r border-line bg-surface/80 px-3.5 pb-4 pt-5 backdrop-blur-xl desk:flex">
@@ -97,10 +115,12 @@ export default function App() {
         {/* Top utility bar */}
         <div className="no-print mb-3.5 flex items-center justify-end gap-2.5">
           <button onClick={() => setSearch(true)} className="flex items-center gap-2.5 rounded-2xl border border-line bg-surface px-3.5 py-2 text-muted shadow-card hover:border-accent/40 desk:min-w-[220px]"><Search size={17} /><span className="hidden grow text-left desk:block">{t('searchPlaceholderShort')}</span><span className="hidden desk:block"><Kbd>Ctrl K</Kbd></span></button>
-          <div className="relative">
-            <Button variant="primary" onClick={(e) => { e.stopPropagation(); setMenu(!menu); }}><Plus size={16} /><span className="hidden desk:inline">{t('new')}</span><ChevronDown size={14} /></Button>
-            {menu && <Card tight className="absolute right-0 top-12 z-30 w-56 p-1.5">{quick.map(([k, l, Ic]) => <button key={k} className={cx(navBase, navOff)} onClick={() => { setMenu(false); open({ kind: k }); }}><Ic size={17} />{t(l)}</button>)}</Card>}
-          </div>
+          {!IS_READONLY && (
+            <div className="relative">
+              <Button variant="primary" onClick={(e) => { e.stopPropagation(); setMenu(!menu); }}><Plus size={16} /><span className="hidden desk:inline">{t('new')}</span><ChevronDown size={14} /></Button>
+              {menu && <Card tight className="absolute right-0 top-12 z-30 w-56 p-1.5">{quick.map(([k, l, Ic]) => <button key={k} className={cx(navBase, navOff)} onClick={() => { setMenu(false); open({ kind: k }); }}><Ic size={17} />{t(l)}</button>)}</Card>}
+            </div>
+          )}
           <Button icon onClick={() => setS({ mode: dark ? 'light' : 'dark' })} aria-label={t('toggleDarkMode')} title={t(mode)}>{dark ? <Sun size={18} /> : <Moon size={18} />}</Button>
           <Button icon className="desk:hidden" onClick={() => useUI.getState().setSettings(true)} aria-label={t('settings')}><Cog size={18} /></Button>
         </div>
@@ -140,8 +160,14 @@ export default function App() {
       )}
 
       <Modals />{search && <SearchPalette />}{settings && <SettingsDrawer />}
-      {toast && <div className="fixed bottom-24 left-1/2 z-[80] -translate-x-1/2 animate-pop rounded-full bg-ink px-5 py-2.5 font-medium text-bg shadow-pop desk:bottom-7">{toast}</div>}
+      {toast && (
+        <div className="fixed bottom-24 left-1/2 z-[80] flex -translate-x-1/2 animate-pop items-center gap-3 rounded-full bg-ink px-5 py-2.5 font-medium text-bg shadow-pop desk:bottom-7">
+          <span>{toast.msg}</span>
+          {toast.href && <a href={toast.href} target="_blank" rel="noreferrer" className="shrink-0 whitespace-nowrap rounded-full bg-white/15 px-3 py-1 text-[12.5px] font-semibold underline-offset-2 hover:underline">{toast.label}</a>}
+        </div>
+      )}
       <TimerWatcher />
     </div>
+    </>
   );
 }

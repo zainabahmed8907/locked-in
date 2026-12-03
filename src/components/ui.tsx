@@ -89,8 +89,10 @@ export function Seg<T extends string>({ value, onChange, items, sm }: { value: T
     </div>
   );
 }
-export function Check2({ on, onClick, label }: { on: boolean; onClick: () => void; label?: string }) {
-  return <button type="button" aria-pressed={on} aria-label={label} onClick={(e) => { e.stopPropagation(); onClick(); }} className={cx('grid size-[22px] shrink-0 place-items-center rounded-lg border-2 p-0 transition', on ? 'scale-[1.03] border-ok bg-ok text-white' : 'border-line bg-surface text-transparent hover:border-accent')}><Check size={14} strokeWidth={3} /></button>;
+export function Check2({ on, onClick, label, readOnly }: { on: boolean; onClick: () => void; label?: string; readOnly?: boolean }) {
+  const cls = cx('grid size-[22px] shrink-0 place-items-center rounded-lg border-2 p-0', on ? 'border-ok bg-ok text-white' : 'border-line bg-surface text-transparent');
+  if (readOnly) return <span role="checkbox" aria-checked={on} aria-readonly aria-label={label} className={cls}><Check size={14} strokeWidth={3} /></span>;
+  return <button type="button" aria-pressed={on} aria-label={label} onClick={(e) => { e.stopPropagation(); onClick(); }} className={cx(cls, 'transition', on && 'scale-[1.03]', !on && 'hover:border-accent')}><Check size={14} strokeWidth={3} /></button>;
 }
 export function Stars({ value, onChange }: { value: number | null; onChange?: (n: number | null) => void }) {
   const t = useT();

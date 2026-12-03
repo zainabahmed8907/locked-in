@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { CheckSquare, ChevronLeft, ChevronRight, ClipboardList, Flame, GraduationCap } from 'lucide-react';
-import { useStore, useUI } from '../store';
+import { useStore, useUI, IS_READONLY } from '../store';
 import { useLang, useT } from '../i18n';
 import type { DayItem } from '../utils';
 import { addDays, fmt, iso, isCrunch, itemsByDate, monthName, dayName, parse, todayIso, weekStart } from '../utils';
@@ -81,11 +81,13 @@ export default function Calendar() {
 
         <Card className="xs:sticky xs:top-6 xs:w-[320px] xs:shrink-0">
           <h3 className="text-[16px] font-bold capitalize">{fmt(selected, lang, { weekday: 'long', day: 'numeric', month: 'long' })}</h3>
-          <div className="no-print mt-3 flex flex-wrap gap-2">
-            <Button size="sm" onClick={() => open({ kind: 'work', preset: { due: selected } })}><ClipboardList size={14} />{t('addWork')}</Button>
-            <Button size="sm" onClick={() => open({ kind: 'task', preset: { date: selected } })}><CheckSquare size={14} />{t('addTask')}</Button>
-            <Button size="sm" onClick={() => open({ kind: 'exam', preset: { date: selected } })}><GraduationCap size={14} />{t('addExam')}</Button>
-          </div>
+          {!IS_READONLY && (
+            <div className="no-print mt-3 flex flex-wrap gap-2">
+              <Button size="sm" onClick={() => open({ kind: 'work', preset: { due: selected } })}><ClipboardList size={14} />{t('addWork')}</Button>
+              <Button size="sm" onClick={() => open({ kind: 'task', preset: { date: selected } })}><CheckSquare size={14} />{t('addTask')}</Button>
+              <Button size="sm" onClick={() => open({ kind: 'exam', preset: { date: selected } })}><GraduationCap size={14} />{t('addExam')}</Button>
+            </div>
+          )}
 
           {sortedDayItems.length === 0 ? (
             <p className="mt-5 text-[13px] text-muted">{t('calendar.noItems')}</p>
@@ -163,7 +165,7 @@ function DayPanelItem({ item }: { item: DayItem }) {
   return (
     <div onClick={() => open({ kind: item.kind, id: item.id })} className="flex cursor-pointer items-center gap-2.5 rounded-xl px-1.5 py-2 transition hover:bg-surface-2">
       {item.kind === 'task' ? (
-        <Check2 on={item.done} onClick={() => upsert('tasks', { id: item.id, done: !item.done })} label={item.title} />
+        <Check2 on={item.done} onClick={() => upsert('tasks', { id: item.id, done: !item.done })} label={item.title} readOnly={IS_READONLY} />
       ) : (
         <div style={{ background: `hsl(${h} 70% 55%)` }} className="grid size-9 shrink-0 place-items-center rounded-xl text-white">{Icon && <Icon size={16} />}</div>
       )}

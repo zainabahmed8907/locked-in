@@ -1,6 +1,7 @@
-import { useStore, useUI } from './store';
+import { useStore, useUI, IS_READONLY } from './store';
 import { tr } from './i18n';
 import { todayIso } from './utils';
+import { DEMO_BUY_URL } from './demo';
 
 export const elapsedMs = (t = useStore.getState().timer) => t.accMs + (t.startedAt ? Date.now() - t.startedAt : 0);
 export const totalMs = (t = useStore.getState().timer) => (t.mode === 'stopwatch' ? Infinity : t.minutes * 60000);
@@ -20,6 +21,7 @@ export function start() { const s = useStore.getState(); if (!s.timer.startedAt)
 export function pause() { const s = useStore.getState(); const t = s.timer; if (t.startedAt) s.setTimer({ accMs: t.accMs + (Date.now() - t.startedAt), startedAt: null }); }
 export function finish() {
   const s = useStore.getState(); const lang = s.settings.lang; const ms = elapsedMs(s.timer);
+  if (IS_READONLY) { reset(); useUI.getState().say(tr(lang, 'demo.readonlyToast'), { label: tr(lang, 'demo.bannerCta'), href: DEMO_BUY_URL }); return; }
   const ok = s.timer.mode === 'short' || s.timer.mode === 'long' ? false : logSession(ms / 60000);
   reset(); useUI.getState().say(ok ? tr(lang, 'sessionLogged', { n: Math.max(1, Math.round(ms / 60000)) }) : tr(lang, 'timerReset'));
 }

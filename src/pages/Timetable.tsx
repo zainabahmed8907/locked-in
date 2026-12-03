@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { CalendarClock, Plus } from 'lucide-react';
-import { useStore, useUI } from '../store';
+import { useStore, useUI, IS_READONLY } from '../store';
 import { useLang, useT } from '../i18n';
 import type { Slot } from '../types';
 import { dayName, dow, todayIso, toMin } from '../utils';
@@ -70,6 +70,7 @@ export default function Timetable() {
   }, [slots]);
 
   const handleEmptyClick = (day: number, e: React.MouseEvent<HTMLDivElement>) => {
+    if (IS_READONLY) return;
     const rect = e.currentTarget.getBoundingClientRect();
     const rawMin = axisStart + (e.clientY - rect.top) / PX_PER_MIN;
     const start = Math.max(0, Math.round(rawMin / 30) * 30);
@@ -79,11 +80,11 @@ export default function Timetable() {
   return (
     <>
       <PageHead title={t('nav.timetable')} sub={t('timetable.summary', { n: slots.length, h: totalHours.toFixed(1) })}>
-        <Button variant="primary" onClick={() => open({ kind: 'slot' })}><Plus size={16} />{t('addClass')}</Button>
+        {!IS_READONLY && <Button variant="primary" onClick={() => open({ kind: 'slot' })}><Plus size={16} />{t('addClass')}</Button>}
       </PageHead>
 
       {slots.length === 0 && (
-        <Card className="mb-4"><Empty icon={<CalendarClock size={28} />} title={t('timetable.emptyTitle')} text={t('timetable.emptyText')} action={<Button variant="primary" onClick={() => open({ kind: 'slot' })}>{t('addClass')}</Button>} /></Card>
+        <Card className="mb-4"><Empty icon={<CalendarClock size={28} />} title={t('timetable.emptyTitle')} text={t('timetable.emptyText')} action={!IS_READONLY && <Button variant="primary" onClick={() => open({ kind: 'slot' })}>{t('addClass')}</Button>} /></Card>
       )}
 
       <Card className="overflow-x-auto !p-0">
@@ -99,7 +100,7 @@ export default function Timetable() {
               {hours.map((h) => <div key={h} className="absolute right-2 -translate-y-1/2 text-[10.5px] text-muted" style={{ top: (h * 60 - axisStart) * PX_PER_MIN }}>{pad2(h % 24)}:00</div>)}
             </div>
             {days.map((d) => (
-              <div key={d} onClick={(e) => handleEmptyClick(d, e)} className={cx('relative cursor-pointer border-l border-line', d === todayDow && 'bg-accent-soft/30')}>
+              <div key={d} onClick={(e) => handleEmptyClick(d, e)} className={cx('relative border-l border-line', !IS_READONLY && 'cursor-pointer', d === todayDow && 'bg-accent-soft/30')}>
                 {hours.map((h) => <div key={h} className="absolute inset-x-0 border-t border-line" style={{ top: (h * 60 - axisStart) * PX_PER_MIN }} />)}
                 {d === todayDow && nowMin >= axisStart && nowMin <= axisEnd && (
                   <div className="absolute inset-x-0 z-10 border-t-2 border-danger" style={{ top: (nowMin - axisStart) * PX_PER_MIN }}>
@@ -113,7 +114,7 @@ export default function Timetable() {
         </div>
       </Card>
 
-      <p className="mt-3.5 px-1 text-[12px] text-muted">{t('timetable.hint')}</p>
+      {!IS_READONLY && <p className="mt-3.5 px-1 text-[12px] text-muted">{t('timetable.hint')}</p>}
     </>
   );
 }

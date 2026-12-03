@@ -1,11 +1,12 @@
 import { useRef } from 'react';
-import { Download, FileSpreadsheet, Printer, Trash2, Upload } from 'lucide-react';
+import { Download, FileSpreadsheet, Printer, Sparkles, Trash2, Upload } from 'lucide-react';
 import { THEMES } from '../defaults';
-import { IS_DEMO, useStore, useUI } from '../store';
+import { IS_DEMO, IS_READONLY, useStore, useUI } from '../store';
 import { useT } from '../i18n';
+import { DEMO_BUY_URL } from '../demo';
 import type { GradeRow, Lang, Mode } from '../types';
 import { csvEscape, num, todayIso } from '../utils';
-import { Button, cx, Drawer, DrawerSection, Field, Input, Select, Seg } from './ui';
+import { Button, Card, cx, Drawer, DrawerSection, Field, Input, Select, Seg } from './ui';
 
 const LANGS: [Lang, string][] = [['en', 'English'], ['fr', 'Français'], ['es', 'Español'], ['de', 'Deutsch']];
 
@@ -42,9 +43,11 @@ export function SettingsDrawer() {
 
   return (
     <Drawer title={t('settings')} onClose={close}>
-      <DrawerSection title={t('profile')}>
-        <div className="flex flex-col gap-3"><Field label={t('yourName')}><Input value={s.name} onChange={(e) => setS({ name: e.target.value })} /></Field><Field label={t('termName')}><Input value={s.term} onChange={(e) => setS({ term: e.target.value })} placeholder={t('settings.termPlaceholder')} /></Field></div>
-      </DrawerSection>
+      {!IS_READONLY && (
+        <DrawerSection title={t('profile')}>
+          <div className="flex flex-col gap-3"><Field label={t('yourName')}><Input value={s.name} onChange={(e) => setS({ name: e.target.value })} /></Field><Field label={t('termName')}><Input value={s.term} onChange={(e) => setS({ term: e.target.value })} placeholder={t('settings.termPlaceholder')} /></Field></div>
+        </DrawerSection>
+      )}
       <DrawerSection title={t('appearance')}>
         <div className="flex flex-col gap-3">
           <Seg<Mode> value={s.mode} onChange={(m) => setS({ mode: m })} items={[['light', t('light')], ['dark', t('dark')], ['auto', t('auto')]]} />
@@ -52,46 +55,57 @@ export function SettingsDrawer() {
           <Field label={t('language')}><Select value={s.lang} onChange={(e) => setS({ lang: e.target.value as Lang })}>{LANGS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></Field>
         </div>
       </DrawerSection>
-      <DrawerSection title={t('settings.studyPrefs')}>
-        <div className="grid grid-cols-2 gap-3">
-          <Field label={t('settings.maxHours')}><Input type="number" step={0.5} min={0.5} value={s.maxHours} onChange={(e) => setS({ maxHours: Math.max(0.5, num(e.target.value, s.maxHours)) })} /></Field>
-          <Field label={t('settings.dailyGoal')}><Input type="number" step={5} min={0} value={s.dailyGoal} onChange={(e) => setS({ dailyGoal: Math.max(0, num(e.target.value, s.dailyGoal)) })} /></Field>
-          <Field label={t('settings.weeklyGoal')}><Input type="number" step={0.5} min={0} value={s.weeklyGoal} onChange={(e) => setS({ weeklyGoal: Math.max(0, num(e.target.value, s.weeklyGoal)) })} /></Field>
-          <Field label={t('settings.weekend')}><Select value={s.showWeekend ? 'show' : 'hide'} onChange={(e) => setS({ showWeekend: e.target.value === 'show' })}><option value="hide">{t('settings.hide')}</option><option value="show">{t('settings.show')}</option></Select></Field>
-          <Field label={t('settings.focusLen')}><Input type="number" step={1} min={1} value={s.focusMin} onChange={(e) => setS({ focusMin: Math.max(1, num(e.target.value, s.focusMin)) })} /></Field>
-          <Field label={t('settings.shortBreak')}><Input type="number" step={1} min={1} value={s.shortMin} onChange={(e) => setS({ shortMin: Math.max(1, num(e.target.value, s.shortMin)) })} /></Field>
-          <Field label={t('settings.longBreak')}><Input type="number" step={1} min={1} value={s.longMin} onChange={(e) => setS({ longMin: Math.max(1, num(e.target.value, s.longMin)) })} /></Field>
-          <Field label={t('settings.timerSound')}><Select value={s.sound ? 'on' : 'off'} onChange={(e) => setS({ sound: e.target.value === 'on' })}><option value="on">{t('settings.on')}</option><option value="off">{t('settings.off')}</option></Select></Field>
-        </div>
-      </DrawerSection>
-      <DrawerSection title={t('settings.gradeScale')}>
-        <div className="flex flex-col gap-2.5">
-          <p className="text-[12.5px] text-muted">{t('settings.gradeScaleHint')}</p>
-          {s.gradeScale.map((r, i) => (
-            <div key={i} className="flex items-center gap-2">
-              <Input sm className="w-[62px] text-center" value={r.letter} onChange={(e) => setRow(i, { letter: e.target.value })} />
-              <span className="text-[12px] font-medium text-muted">≥</span>
-              <Input sm type="number" className="w-[66px]" value={r.min} onChange={(e) => setRow(i, { min: num(e.target.value, r.min) })} />
-              <span className="text-[12px] font-medium text-muted">%</span>
-              <Input sm type="number" step={0.1} className="ml-auto w-[70px]" value={r.gpa} onChange={(e) => setRow(i, { gpa: num(e.target.value, r.gpa) })} />
-              <span className="text-[11px] text-muted">{t('settings.pts')}</span>
+      {IS_READONLY ? (
+        <DrawerSection title={t('demo.aboutTitle')}>
+          <Card tight className="flex flex-col gap-3">
+            <p className="text-[12.5px] text-muted">{t('demo.aboutText')}</p>
+            <Button variant="primary" onClick={() => window.open(DEMO_BUY_URL, '_blank', 'noreferrer')}><Sparkles size={15} />{t('demo.bannerCta')}</Button>
+          </Card>
+        </DrawerSection>
+      ) : (
+        <>
+          <DrawerSection title={t('settings.studyPrefs')}>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label={t('settings.maxHours')}><Input type="number" step={0.5} min={0.5} value={s.maxHours} onChange={(e) => setS({ maxHours: Math.max(0.5, num(e.target.value, s.maxHours)) })} /></Field>
+              <Field label={t('settings.dailyGoal')}><Input type="number" step={5} min={0} value={s.dailyGoal} onChange={(e) => setS({ dailyGoal: Math.max(0, num(e.target.value, s.dailyGoal)) })} /></Field>
+              <Field label={t('settings.weeklyGoal')}><Input type="number" step={0.5} min={0} value={s.weeklyGoal} onChange={(e) => setS({ weeklyGoal: Math.max(0, num(e.target.value, s.weeklyGoal)) })} /></Field>
+              <Field label={t('settings.weekend')}><Select value={s.showWeekend ? 'show' : 'hide'} onChange={(e) => setS({ showWeekend: e.target.value === 'show' })}><option value="hide">{t('settings.hide')}</option><option value="show">{t('settings.show')}</option></Select></Field>
+              <Field label={t('settings.focusLen')}><Input type="number" step={1} min={1} value={s.focusMin} onChange={(e) => setS({ focusMin: Math.max(1, num(e.target.value, s.focusMin)) })} /></Field>
+              <Field label={t('settings.shortBreak')}><Input type="number" step={1} min={1} value={s.shortMin} onChange={(e) => setS({ shortMin: Math.max(1, num(e.target.value, s.shortMin)) })} /></Field>
+              <Field label={t('settings.longBreak')}><Input type="number" step={1} min={1} value={s.longMin} onChange={(e) => setS({ longMin: Math.max(1, num(e.target.value, s.longMin)) })} /></Field>
+              <Field label={t('settings.timerSound')}><Select value={s.sound ? 'on' : 'off'} onChange={(e) => setS({ sound: e.target.value === 'on' })}><option value="on">{t('settings.on')}</option><option value="off">{t('settings.off')}</option></Select></Field>
             </div>
-          ))}
-        </div>
-      </DrawerSection>
-      <DrawerSection title={t('settings.yourData')}>
-        <div className="flex flex-col gap-3">
-          <p className="text-[12.5px] text-muted">{t('settings.dataHint')}</p>
-          <div className="grid grid-cols-2 gap-2">
-            <Button onClick={onBackup}><Download size={15} />{t('settings.backup')}</Button>
-            <Button onClick={() => fileRef.current?.click()}><Upload size={15} />{t('settings.restore')}</Button>
-            <Button onClick={onCsv}><FileSpreadsheet size={15} />{t('settings.courseworkCsv')}</Button>
-            <Button onClick={() => window.print()}><Printer size={15} />{t('settings.print')}</Button>
-          </div>
-          <input ref={fileRef} type="file" accept="application/json,.json" className="hidden" onChange={onRestoreFile} />
-          <Button variant="danger" onClick={onErase}><Trash2 size={15} />{t('settings.eraseAll')}</Button>
-        </div>
-      </DrawerSection>
+          </DrawerSection>
+          <DrawerSection title={t('settings.gradeScale')}>
+            <div className="flex flex-col gap-2.5">
+              <p className="text-[12.5px] text-muted">{t('settings.gradeScaleHint')}</p>
+              {s.gradeScale.map((r, i) => (
+                <div key={i} className="flex items-center gap-2">
+                  <Input sm className="w-[62px] text-center" value={r.letter} onChange={(e) => setRow(i, { letter: e.target.value })} />
+                  <span className="text-[12px] font-medium text-muted">≥</span>
+                  <Input sm type="number" className="w-[66px]" value={r.min} onChange={(e) => setRow(i, { min: num(e.target.value, r.min) })} />
+                  <span className="text-[12px] font-medium text-muted">%</span>
+                  <Input sm type="number" step={0.1} className="ml-auto w-[70px]" value={r.gpa} onChange={(e) => setRow(i, { gpa: num(e.target.value, r.gpa) })} />
+                  <span className="text-[11px] text-muted">{t('settings.pts')}</span>
+                </div>
+              ))}
+            </div>
+          </DrawerSection>
+          <DrawerSection title={t('settings.yourData')}>
+            <div className="flex flex-col gap-3">
+              <p className="text-[12.5px] text-muted">{t('settings.dataHint')}</p>
+              <div className="grid grid-cols-2 gap-2">
+                <Button onClick={onBackup}><Download size={15} />{t('settings.backup')}</Button>
+                <Button onClick={() => fileRef.current?.click()}><Upload size={15} />{t('settings.restore')}</Button>
+                <Button onClick={onCsv}><FileSpreadsheet size={15} />{t('settings.courseworkCsv')}</Button>
+                <Button onClick={() => window.print()}><Printer size={15} />{t('settings.print')}</Button>
+              </div>
+              <input ref={fileRef} type="file" accept="application/json,.json" className="hidden" onChange={onRestoreFile} />
+              <Button variant="danger" onClick={onErase}><Trash2 size={15} />{t('settings.eraseAll')}</Button>
+            </div>
+          </DrawerSection>
+        </>
+      )}
       <p className="mt-7 text-center text-[11px] text-muted">{t('settings.footer', { demo: IS_DEMO ? ` · ${t('settings.demo')}` : '' })}</p>
     </Drawer>
   );

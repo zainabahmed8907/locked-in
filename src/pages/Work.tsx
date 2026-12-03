@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, ClipboardList, Kanban, Plus, Search, Table2 } from 'lucide-react';
-import { useStore, useUI } from '../store';
+import { useStore, useUI, IS_READONLY } from '../store';
 import { useLang, useT } from '../i18n';
 import { rel } from '../lib/rel';
 import { AlertPill } from '../components/pills';
@@ -74,11 +74,11 @@ export default function Work() {
   return (
     <>
       <PageHead title={t('nav.work')} sub={t('work.itemsTotal', { n: work.length })}>
-        <Button variant="primary" className="no-print" onClick={() => open({ kind: 'work' })}><Plus size={16} />{t('addWork')}</Button>
+        {!IS_READONLY && <Button variant="primary" className="no-print" onClick={() => open({ kind: 'work' })}><Plus size={16} />{t('addWork')}</Button>}
       </PageHead>
 
       {work.length === 0 ? (
-        <Card><Empty icon={<ClipboardList size={28} />} title={t('work.emptyTitle')} text={t('work.emptyText')} action={<Button variant="primary" onClick={() => open({ kind: 'work' })}><Plus size={16} />{t('addWork')}</Button>} /></Card>
+        <Card><Empty icon={<ClipboardList size={28} />} title={t('work.emptyTitle')} text={t('work.emptyText')} action={!IS_READONLY && <Button variant="primary" onClick={() => open({ kind: 'work' })}><Plus size={16} />{t('addWork')}</Button>} /></Card>
       ) : (
         <>
           <Card tight className="no-print mb-4 flex flex-wrap items-center gap-2.5">
@@ -162,6 +162,7 @@ export default function Work() {
 function StatusSelect({ w }: { w: WorkItem }) {
   const t = useT();
   const upsert = useStore((s) => s.upsert);
+  if (IS_READONLY) return <Pill tone={STATUS_TONE[w.status]}>{t('st.' + w.status)}</Pill>;
   return (
     <select
       value={w.status}

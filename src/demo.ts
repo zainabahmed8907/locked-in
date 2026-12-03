@@ -2,6 +2,9 @@ import { COURSE_HUES, defaultSettings, defaultTimer } from './defaults';
 import type { Data, Exam, Focus, Priority, Slot, SlotKind, Status, Task, Work, WorkType } from './types';
 import { addDays, todayIso, uid, weekStart } from './utils';
 
+/** Etsy listing link shown by the "Get the full app" button in the read-only demo-web build. TODO(Zainab): fill in. */
+export const DEMO_BUY_URL = 'https://www.etsy.com/shop/TheZMPrints';
+
 export function makeDemo(): Data {
   const T = todayIso();
   const D = (n: number) => addDays(T, n);

@@ -1,5 +1,5 @@
 import { BookOpen, MapPin, Pencil, Plus, User } from 'lucide-react';
-import { useStore, useUI } from '../store';
+import { useStore, useUI, IS_READONLY } from '../store';
 import { useT } from '../i18n';
 import type { Course } from '../types';
 import { courseGrade, hm, isOpen } from '../utils';
@@ -15,10 +15,10 @@ export default function Courses() {
   return (
     <>
       <PageHead title={t('nav.courses')} sub={sub}>
-        <Button variant="primary" onClick={() => open({ kind: 'course' })}><Plus size={16} />{t('addCourse')}</Button>
+        {!IS_READONLY && <Button variant="primary" onClick={() => open({ kind: 'course' })}><Plus size={16} />{t('addCourse')}</Button>}
       </PageHead>
       {courses.length === 0 ? (
-        <Card><Empty icon={<BookOpen size={28} />} title={t('courses.emptyTitle')} text={t('courses.emptyText')} action={<Button variant="primary" onClick={() => open({ kind: 'course' })}><Plus size={16} />{t('addCourse')}</Button>} /></Card>
+        <Card><Empty icon={<BookOpen size={28} />} title={t('courses.emptyTitle')} text={t('courses.emptyText')} action={!IS_READONLY && <Button variant="primary" onClick={() => open({ kind: 'course' })}><Plus size={16} />{t('addCourse')}</Button>} /></Card>
       ) : (
         <div className="grid grid-cols-1 gap-4 xs:grid-cols-2 desk:grid-cols-3">
           {courses.map((c) => <CourseCard key={c.id} c={c} />)}
@@ -50,7 +50,7 @@ function CourseCard({ c }: { c: Course }) {
           <h3 className="mt-2 truncate text-lg font-bold leading-tight">{c.name}</h3>
           <p className="text-[12.5px] text-white/80">{t('courses.creditsN', { n: c.credits })}</p>
         </div>
-        <Pencil size={16} className="mt-0.5 shrink-0 text-white/70 opacity-0 transition group-hover:opacity-100" />
+        {!IS_READONLY && <Pencil size={16} className="mt-0.5 shrink-0 text-white/70 opacity-0 transition group-hover:opacity-100" />}
       </div>
       <div className="flex grow flex-col gap-3 px-4 py-3.5">
         <div className="flex flex-col gap-1.5 text-[12.5px] text-muted">

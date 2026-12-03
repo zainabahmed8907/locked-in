@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { CheckCircle2, ClipboardList, Flame, GraduationCap, Plus, Sparkles } from 'lucide-react';
-import { useStore, useUI } from '../store';
+import { useStore, useUI, IS_READONLY } from '../store';
 import { useLang, useT } from '../i18n';
 import { rel } from '../lib/rel';
 import { AlertPill } from '../components/pills';
@@ -20,8 +20,6 @@ export default function Dashboard() {
   const open = useUI((s) => s.open);
   const go = useUI((s) => s.go);
   const today = todayIso();
-
-  if (courses.length === 0) return <FirstRun />;
 
   const hour = new Date().getHours();
   const greetKey = hour < 12 ? 'greet.morning' : hour < 18 ? 'greet.afternoon' : 'greet.evening';
@@ -63,6 +61,8 @@ export default function Dashboard() {
 
   const { gpa } = overallGpa(store);
 
+  if (courses.length === 0) return <FirstRun />;
+
   return (
     <>
       <PageHead title={t('nav.dashboard')} sub={fmt(today, lang, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} />
@@ -79,7 +79,7 @@ export default function Dashboard() {
             </p>
             <div className="mt-4 flex flex-wrap gap-2.5">
               <Button className="!border-transparent !bg-white !text-accent hover:!brightness-110" onClick={() => go('focus')}><Sparkles size={15} />{t('dash.startFocus')}</Button>
-              <Button className="!border-white/30 !bg-white/15 !text-white hover:!bg-white/25" onClick={() => open({ kind: 'work' })}><Plus size={15} />{t('addWork')}</Button>
+              {!IS_READONLY && <Button className="!border-white/30 !bg-white/15 !text-white hover:!bg-white/25" onClick={() => open({ kind: 'work' })}><Plus size={15} />{t('addWork')}</Button>}
             </div>
           </div>
           <Ring pct={settings.dailyGoal ? Math.min(1, todayMin / settings.dailyGoal) : 0} size={92} stroke={8} color="#fff" trackColor="rgba(255,255,255,.25)">
@@ -121,7 +121,7 @@ export default function Dashboard() {
         <div className="flex flex-col gap-4 xs:w-[330px] xs:shrink-0">
           <Card>
             <CardHead title={t('today')}>
-              <div className="flex items-center gap-2"><span className="text-[12px] text-muted">{todayDone}/{todayTasks.length}</span><Button size="sm" icon onClick={() => open({ kind: 'task', preset: { date: today } })} aria-label={t('addTask')}><Plus size={14} /></Button></div>
+              <div className="flex items-center gap-2"><span className="text-[12px] text-muted">{todayDone}/{todayTasks.length}</span>{!IS_READONLY && <Button size="sm" icon onClick={() => open({ kind: 'task', preset: { date: today } })} aria-label={t('addTask')}><Plus size={14} /></Button>}</div>
             </CardHead>
             {todayTasks.length === 0 ? <p className="py-4 text-center text-[13px] text-muted">{t('dash.allClear')}</p> : (
               <div className="flex flex-col gap-0.5">{todayTasks.map((tk) => <TodayTaskRow key={tk.id} task={tk} today={today} />)}</div>
@@ -256,7 +256,7 @@ function TodayTaskRow({ task, today }: { task: Task; today: string }) {
   const late = !task.done && task.date && task.date < today;
   return (
     <div onClick={() => open({ kind: 'task', id: task.id })} className="flex cursor-pointer items-center gap-2.5 rounded-xl px-1.5 py-1.5 transition hover:bg-surface-2">
-      <Check2 on={task.done} onClick={() => upsert('tasks', { id: task.id, done: !task.done })} label={task.title} />
+      <Check2 on={task.done} onClick={() => upsert('tasks', { id: task.id, done: !task.done })} label={task.title} readOnly={IS_READONLY} />
       <span className={cx('min-w-0 flex-1 truncate text-[13px]', task.done && 'text-muted line-through')}>{task.title}</span>
       {late && <Pill tone="danger">{t('dash.late')}</Pill>}
     </div>

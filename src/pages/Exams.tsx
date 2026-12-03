@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Calendar, Check, ChevronDown, GraduationCap, MapPin, Pencil, Play, Plus, X } from 'lucide-react';
-import { useStore, useUI } from '../store';
+import { useStore, useUI, IS_READONLY } from '../store';
 import { useLang, useT } from '../i18n';
 import type { Exam } from '../types';
 import { diffDays, examLevel, fmt, hm, topicStats, todayIso, uid } from '../utils';
@@ -20,11 +20,11 @@ export default function Exams() {
   return (
     <>
       <PageHead title={t('nav.exams')} sub={t('exams.upcomingN', { n: upcoming.length })}>
-        <Button variant="primary" onClick={() => open({ kind: 'exam' })}><Plus size={16} />{t('addExam')}</Button>
+        {!IS_READONLY && <Button variant="primary" onClick={() => open({ kind: 'exam' })}><Plus size={16} />{t('addExam')}</Button>}
       </PageHead>
 
       {exams.length === 0 ? (
-        <Card><Empty icon={<GraduationCap size={28} />} title={t('exams.emptyTitle')} text={t('exams.emptyText')} action={<Button variant="primary" onClick={() => open({ kind: 'exam' })}><Plus size={16} />{t('addExam')}</Button>} /></Card>
+        <Card><Empty icon={<GraduationCap size={28} />} title={t('exams.emptyTitle')} text={t('exams.emptyText')} action={!IS_READONLY && <Button variant="primary" onClick={() => open({ kind: 'exam' })}><Plus size={16} />{t('addExam')}</Button>} /></Card>
       ) : (
         <>
           {upcoming.length > 0 && (
@@ -100,7 +100,7 @@ function ExamCard({ exam }: { exam: Exam }) {
                 <div className="text-[10.5px] text-muted">{t('exams.daysLeft')}</div>
               </div>
             )}
-            <button type="button" onClick={() => open({ kind: 'exam', id: exam.id })} aria-label={t('edit')} className="mt-0.5 text-muted transition hover:text-ink"><Pencil size={14} /></button>
+            {!IS_READONLY && <button type="button" onClick={() => open({ kind: 'exam', id: exam.id })} aria-label={t('edit')} className="mt-0.5 text-muted transition hover:text-ink"><Pencil size={14} /></button>}
           </div>
         </div>
 
@@ -109,7 +109,7 @@ function ExamCard({ exam }: { exam: Exam }) {
           <div className="flex min-w-0 flex-1 flex-col gap-2">
             <div className="flex items-center justify-between text-[12px]"><span className="text-muted">{t('exams.studyHours')}</span><span className="font-semibold text-ink">{hm(loggedMin)} / {exam.plannedH}h</span></div>
             <Bar pct={exam.plannedH ? loggedMin / 60 / exam.plannedH : 0} />
-            <div className="flex items-center justify-between"><span className="text-[12px] text-muted">{t('exams.confidence')}</span><Stars value={exam.confidence} onChange={(n) => upsert('exams', { id: exam.id, confidence: n })} /></div>
+            <div className="flex items-center justify-between"><span className="text-[12px] text-muted">{t('exams.confidence')}</span><Stars value={exam.confidence} onChange={IS_READONLY ? undefined : (n) => upsert('exams', { id: exam.id, confidence: n })} /></div>
           </div>
         </div>
 
@@ -120,19 +120,21 @@ function ExamCard({ exam }: { exam: Exam }) {
           <div className="flex flex-col gap-1">
             {visibleTopics.map((tp) => (
               <div key={tp.id} className="flex items-center gap-2.5">
-                <Check2 on={tp.done} onClick={() => toggleTopic(tp.id)} label={tp.text} />
+                <Check2 on={tp.done} onClick={() => toggleTopic(tp.id)} label={tp.text} readOnly={IS_READONLY} />
                 <span className={cx('min-w-0 flex-1 truncate text-[13px]', tp.done && 'text-muted line-through')}>{tp.text}</span>
-                <button type="button" onClick={() => removeTopic(tp.id)} aria-label={t('delete')} className="shrink-0 text-muted transition hover:text-danger"><X size={14} /></button>
+                {!IS_READONLY && <button type="button" onClick={() => removeTopic(tp.id)} aria-label={t('delete')} className="shrink-0 text-muted transition hover:text-danger"><X size={14} /></button>}
               </div>
             ))}
           </div>
           {hiddenCount > 0 && (
             <button type="button" onClick={() => setShowAll((v) => !v)} className="mt-1.5 text-[12px] font-medium text-accent">• {showAll ? t('exams.showLess') : t('exams.showMore', { n: hiddenCount })}</button>
           )}
-          <div className="mt-2 flex items-center gap-2">
-            <Input sm value={newTopic} onChange={(e) => setNewTopic(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addTopic()} placeholder={t('exams.addTopicPlaceholder')} className="flex-1" />
-            <Button size="sm" icon onClick={addTopic} aria-label={t('exams.addTopic')}><Plus size={14} /></Button>
-          </div>
+          {!IS_READONLY && (
+            <div className="mt-2 flex items-center gap-2">
+              <Input sm value={newTopic} onChange={(e) => setNewTopic(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addTopic()} placeholder={t('exams.addTopicPlaceholder')} className="flex-1" />
+              <Button size="sm" icon onClick={addTopic} aria-label={t('exams.addTopic')}><Plus size={14} /></Button>
+            </div>
+          )}
         </div>
 
         {exam.notes && <p className="text-[12px] text-muted">{exam.notes}</p>}

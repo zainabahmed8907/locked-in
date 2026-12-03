@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ChevronRight, GraduationCap, SlidersHorizontal, Target } from 'lucide-react';
-import { useStore, useUI } from '../store';
+import { useStore, useUI, IS_READONLY } from '../store';
 import { useT } from '../i18n';
 import type { Course } from '../types';
 import { clamp, courseGrade, letterFor, num, overallGpa } from '../utils';
@@ -18,11 +18,11 @@ export default function Grades() {
   return (
     <>
       <PageHead title={t('nav.grades')} sub={t('grades.subtitle')}>
-        <Button className="no-print" onClick={() => useUI.getState().setSettings(true)}><SlidersHorizontal size={15} />{t('settings.gradeScale')}</Button>
+        {!IS_READONLY && <Button className="no-print" onClick={() => useUI.getState().setSettings(true)}><SlidersHorizontal size={15} />{t('settings.gradeScale')}</Button>}
       </PageHead>
 
       {courses.length === 0 ? (
-        <Card><Empty icon={<GraduationCap size={28} />} title={t('grades.emptyTitle')} text={t('grades.emptyText')} action={<Button variant="primary" onClick={() => open({ kind: 'course' })}>{t('addCourse')}</Button>} /></Card>
+        <Card><Empty icon={<GraduationCap size={28} />} title={t('grades.emptyTitle')} text={t('grades.emptyText')} action={!IS_READONLY && <Button variant="primary" onClick={() => open({ kind: 'course' })}>{t('addCourse')}</Button>} /></Card>
       ) : (
         <>
           <div className="mb-4 grid grid-cols-1 gap-4 xs:grid-cols-3">
@@ -87,8 +87,12 @@ function GradeCard({ course: c }: { course: Course }) {
         <div className="shrink-0 text-right">
           <label className="block text-[10.5px] font-semibold text-muted">{t('grades.targetLabel')}</label>
           <div className="mt-1 flex items-center gap-1">
-            <Input sm type="number" min={0} max={100} value={c.target} onChange={(e) => upsert('courses', { id: c.id, target: clamp(num(e.target.value, c.target), 0, 100) })} className="w-16 text-center" />
-            <span className="text-[12px] text-muted">%</span>
+            {IS_READONLY ? <span className="w-16 text-center text-[13px] font-semibold">{c.target}%</span> : (
+              <>
+                <Input sm type="number" min={0} max={100} value={c.target} onChange={(e) => upsert('courses', { id: c.id, target: clamp(num(e.target.value, c.target), 0, 100) })} className="w-16 text-center" />
+                <span className="text-[12px] text-muted">%</span>
+              </>
+            )}
           </div>
         </div>
       </div>

@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { CheckCheck, CheckSquare, ChevronDown, Plus } from 'lucide-react';
-import { useStore, useUI } from '../store';
+import { useStore, useUI, IS_READONLY } from '../store';
 import { useLang, useT } from '../i18n';
 import type { Priority, Task } from '../types';
 import { PRIORITIES } from '../types';
@@ -81,13 +81,15 @@ export default function Tasks() {
         <div className="w-[180px] shrink-0"><CourseSelect value={courseFilter} onChange={setCourseFilter} none={t('work.allCourses')} /></div>
       </PageHead>
 
-      <Card tight className="mb-4 flex flex-wrap items-center gap-2.5">
-        <Input ref={titleRef} value={qTitle} onChange={(e) => setQTitle(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addTask()} placeholder={t('tasks.quickPlaceholder')} className="min-w-[160px] flex-1 basis-[200px]" />
-        <div className="w-[150px] shrink-0"><Input type="date" value={qDate} onChange={(e) => setQDate(e.target.value)} /></div>
-        <div className="w-[160px] shrink-0"><CourseSelect value={qCourse} onChange={setQCourse} none={t('none')} /></div>
-        <div className="w-[130px] shrink-0"><Select value={qPriority} onChange={(e) => setQPriority(e.target.value as Priority)}>{PRIORITIES.map((p) => <option key={p} value={p}>{t('pr.' + p)}</option>)}</Select></div>
-        <Button variant="primary" onClick={addTask}><Plus size={16} />{t('addTask')}</Button>
-      </Card>
+      {!IS_READONLY && (
+        <Card tight className="mb-4 flex flex-wrap items-center gap-2.5">
+          <Input ref={titleRef} value={qTitle} onChange={(e) => setQTitle(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addTask()} placeholder={t('tasks.quickPlaceholder')} className="min-w-[160px] flex-1 basis-[200px]" />
+          <div className="w-[150px] shrink-0"><Input type="date" value={qDate} onChange={(e) => setQDate(e.target.value)} /></div>
+          <div className="w-[160px] shrink-0"><CourseSelect value={qCourse} onChange={setQCourse} none={t('none')} /></div>
+          <div className="w-[130px] shrink-0"><Select value={qPriority} onChange={(e) => setQPriority(e.target.value as Priority)}>{PRIORITIES.map((p) => <option key={p} value={p}>{t('pr.' + p)}</option>)}</Select></div>
+          <Button variant="primary" onClick={addTask}><Plus size={16} />{t('addTask')}</Button>
+        </Card>
+      )}
 
       {tasks.length === 0 ? (
         <Card><Empty icon={<CheckSquare size={28} />} title={t('tasks.emptyTitle')} text={t('tasks.emptyText')} /></Card>
@@ -149,7 +151,7 @@ function TaskRow({ task, onToggle }: { task: Task; onToggle: (task: Task) => voi
   const open = useUI((s) => s.open);
   return (
     <div onClick={() => open({ kind: 'task', id: task.id })} className="flex cursor-pointer items-start gap-3 rounded-xl px-2 py-2.5 transition hover:bg-surface-2">
-      <Check2 on={task.done} onClick={() => onToggle(task)} label={task.title} />
+      <Check2 on={task.done} onClick={() => onToggle(task)} label={task.title} readOnly={IS_READONLY} />
       <div className="min-w-0 grow">
         <div className={cx('font-medium', task.done && 'text-muted line-through')}>{task.title}</div>
         {(task.courseId || task.date) && (
